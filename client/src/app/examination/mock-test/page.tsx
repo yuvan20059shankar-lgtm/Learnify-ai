@@ -20,6 +20,20 @@ function MockTestRunnerInner() {
   const [secondsLeft, setSecondsLeft] = useState(1800);
   const [loading, setLoading] = useState(false);
 
+  const handleSubmit = async (isAuto = false) => {
+    if (!attemptId) return;
+    await api.post(`/exams/${selectedExamId}/submit`, {
+      attempt_id: attemptId,
+      is_auto_submitted: isAuto,
+      answers: questions.map((q) => ({
+        question_id: q.id,
+        answer_text: answers[q.id]?.text || '',
+        is_marked_for_review: answers[q.id]?.review || false
+      }))
+    });
+    router.push(`/examination/results?examId=${selectedExamId}`);
+  };
+
   useEffect(() => {
     api.get('/exams').then((res) => {
       setExams(res.data);
@@ -64,20 +78,6 @@ function MockTestRunnerInner() {
         is_marked_for_review: review
       }).catch(() => {});
     }
-  };
-
-  const handleSubmit = async (isAuto = false) => {
-    if (!attemptId) return;
-    await api.post(`/exams/${selectedExamId}/submit`, {
-      attempt_id: attemptId,
-      is_auto_submitted: isAuto,
-      answers: questions.map((q) => ({
-        question_id: q.id,
-        answer_text: answers[q.id]?.text || '',
-        is_marked_for_review: answers[q.id]?.review || false
-      }))
-    });
-    router.push(`/examination/results?examId=${selectedExamId}`);
   };
 
   const currentQ = questions[currentIdx];
