@@ -1,7 +1,21 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+export function getApiBaseUrl(): string {
+  let url = (process.env.NEXT_PUBLIC_API_URL || '').trim();
+  if (!url) {
+    return 'http://localhost:8000/api/v1';
+  }
+  // Strip trailing slashes
+  url = url.replace(/\/+$/, '');
+  // If user provided base domain without /api/v1 or /api, append /api/v1
+  if (!url.endsWith('/api/v1') && !url.endsWith('/api')) {
+    url = `${url}/api/v1`;
+  }
+  return url;
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -75,8 +89,7 @@ async function tryRefreshToken(): Promise<string | null> {
   }
 }
 
-// Request interceptor: guarantee a valid JWT token before protected API calls fire
-api.interceptors.request.use(async (config) => {
+export async function getValidAuthToken(): Promise<string | null> {
   let token =
     useAuthStore.getState().token ||
     (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
@@ -84,7 +97,12 @@ api.interceptors.request.use(async (config) => {
   if (!token && typeof window !== 'undefined') {
     token = await ensureDemoSession();
   }
+  return token;
+}
 
+// Request interceptor: guarantee a valid JWT token before protected API calls fire
+api.interceptors.request.use(async (config) => {
+  const token = await getValidAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

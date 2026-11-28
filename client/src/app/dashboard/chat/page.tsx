@@ -8,7 +8,7 @@ import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
 import 'katex/dist/katex.min.css';
 import 'highlight.js/styles/github-dark.css';
-import api from '@/lib/api';
+import api, { getApiBaseUrl, getValidAuthToken } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 import {
   Send, Sparkles, Brain, Loader2, Mic, MicOff, Volume2, VolumeX, Pause, Play,
@@ -462,11 +462,9 @@ export default function AITutorPage() {
     abortControllerRef.current = controller;
 
     try {
-      const token =
-        useAuthStore.getState().token ||
-        (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+      const token = await getValidAuthToken();
+      const baseUrl = getApiBaseUrl();
 
-      const baseUrl = api.defaults.baseURL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
       const response = await fetch(`${baseUrl}/ai/chat/stream`, {
         method: 'POST',
         headers: {
@@ -491,7 +489,14 @@ export default function AITutorPage() {
 
       if (!response.ok || !response.body) {
         const errText = await response.text();
-        throw new Error(errText || `HTTP ${response.status}`);
+        let errorDetail = `Server returned HTTP ${response.status}`;
+        try {
+          const parsed = JSON.parse(errText);
+          errorDetail = parsed.detail || parsed.message || errorDetail;
+        } catch {
+          if (errText && errText.length < 300) errorDetail = errText;
+        }
+        throw new Error(errorDetail);
       }
 
       const reader = response.body.getReader();
@@ -586,12 +591,17 @@ export default function AITutorPage() {
           )
         );
       } else {
+        const rawMsg = err instanceof Error ? err.message : '';
+        const userFriendlyMsg = rawMsg
+          ? `⚠️ **AI Tutor Notice:** ${rawMsg}`
+          : '⚠️ **Network or server error while streaming response. Please verify backend connectivity.**';
+
         setMessages((prev) =>
           prev.map((m) =>
             m.id === tempAssistantId
               ? {
                   ...m,
-                  content: '⚠️ **Network or server error while streaming response. Please try again.**',
+                  content: userFriendlyMsg,
                   is_error: true,
                 }
               : m

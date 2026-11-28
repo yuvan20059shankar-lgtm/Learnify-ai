@@ -681,7 +681,15 @@ def tutor_chat_stream(
         db.refresh(ai_msg)
         yield f"data: {json.dumps({'type': 'done', 'message_id': ai_msg.id, 'conversation_id': conv.id, 'model_used': model_used, 'total_tokens': t_tok, **perf_meta})}\n\n"
 
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        }
+    )
 
 
 # ==================== REGENERATE, FEEDBACK, ATTACHMENTS, SEARCH ====================

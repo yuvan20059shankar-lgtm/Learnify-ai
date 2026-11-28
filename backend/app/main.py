@@ -62,10 +62,11 @@ if _is_prod and "super-secret-jwt-key" in settings.SECRET_KEY:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
-    allow_origin_regex=r"^https:\/\/([a-zA-Z0-9_-]+\.)*vercel\.app$" if _is_prod else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-zA-Z0-9_-]+\.)*vercel\.app)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*", "X-Accel-Buffering", "Content-Type"],
 )
 
 
